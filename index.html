@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>NetLab 3D — Simulator Lab Jaringan MikroTek</title>
+    <meta
+      name="description"
+      content="Simulator lab jaringan 3D di browser: pasang kabel, konfigurasi MikroTek lewat CLI, WinBocks, atau WebFiq, lalu dinilai otomatis."
+    />
+    <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="css/style.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+          <rect x="3" y="11" width="26" height="10" rx="2.5" fill="currentColor" opacity=".18" />
+          <rect x="3" y="11" width="26" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="2" />
+          <circle cx="9" cy="16" r="1.8" fill="currentColor" />
+          <circle cx="15" cy="16" r="1.8" fill="currentColor" />
+          <circle cx="21" cy="16" r="1.8" fill="currentColor" />
+          <path d="M16 11V5M10 5h12" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+        </svg>
+        <div>
+          <div class="brand-name">NetLab 3D</div>
+          <div class="brand-sub">Simulator Lab Jaringan · MikroTek, HuaWay, TePe-Link</div>
+        </div>
+      </div>
+
+      <div class="status" aria-label="Status port router">
+        <span class="status-label">MikroTek hAPi mini</span>
+        <span class="led-chip" data-led="ether1"><i></i>ether1</span>
+        <span class="led-chip" data-led="ether2"><i></i>ether2</span>
+        <span class="led-chip" data-led="ether3"><i></i>ether3</span>
+      </div>
+
+      <div class="top-actions">
+        <button class="score-pill" id="scorePill" title="Lihat penilaian modul">
+          <span>Modul 01</span><b id="scoreValue">0/100</b>
+        </button>
+        <button class="btn ghost" id="themeBtn" title="Mode gelap/terang" aria-label="Ganti tema"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:-3px"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+        <button class="btn ghost danger" id="resetBtn" title="Hapus semua kabel & konfigurasi">Reset Lab</button>
+      </div>
+    </header>
+
+    <main class="layout" id="layout">
+      <section class="stage" aria-label="Meja lab 3D">
+        <div class="stage-canvas" id="stage"></div>
+        <div class="stage-overlay top">
+          <div class="seg" id="camButtons">
+            <button data-cam="iso" class="active">Isometrik</button>
+            <button data-cam="top">Topologi atas</button>
+            <button data-cam="router">hAPi mini</button>
+            <button data-cam="ont">ONT</button>
+            <button data-cam="pc1">PC1</button>
+            <button data-cam="ptp">PtP LHG</button>
+            <button data-cam="gedungC">Gedung C</button>
+            <button data-cam="switch">Switch</button>
+          </div>
+          <button class="btn small" id="labelBtn" aria-pressed="true">Label</button>
+        </div>
+        <div class="stage-hint" id="stageHint">Klik sebuah port, lalu klik port lain untuk memasang kabel.</div>
+        <div class="patchbar" id="patchbar"></div>
+        <div class="toast" id="toast" role="status" aria-live="polite"></div>
+      </section>
+
+      <div class="splitter" id="splitter" role="separator" aria-orientation="vertical" title="Geser untuk mengubah lebar"></div>
+
+      <aside class="panel" aria-label="Panel konfigurasi">
+        <nav class="tabs" id="tabs" role="tablist">
+          <button role="tab" data-tab="terminal" class="active">Terminal</button>
+          <button role="tab" data-tab="terminal2">Terminal R2</button>
+          <button role="tab" data-tab="winbox">WinBocks</button>
+          <button role="tab" data-tab="webfig">Browser</button>
+          <button role="tab" data-tab="pcs">Laptop</button>
+          <button role="tab" data-tab="ptp">LHG Lima PtP</button>
+          <button role="tab" data-tab="switch">Switch VLAN</button>
+          <button role="tab" data-tab="module">Modul &amp; Nilai</button>
+        </nav>
+        <div class="tab-body">
+          <section class="tab-pane active" data-pane="terminal" id="paneTerminal"></section>
+          <section class="tab-pane" data-pane="terminal2" id="paneTerminal2"></section>
+          <section class="tab-pane" data-pane="winbox" id="paneWinbox"></section>
+          <section class="tab-pane" data-pane="webfig" id="paneWebfig"></section>
+          <section class="tab-pane" data-pane="pcs" id="panePcs">
+            <div class="subtabs" id="pcTabs">
+              <button data-pc="pc1" class="active">PC1 · LAN</button>
+              <button data-pc="pc2">PC2 · LAN</button>
+              <button data-pc="pc3">PC3 · Gedung B</button>
+              <button data-pc="pc4">PC4 · Gedung C</button>
+            </div>
+            <div class="pc-pane active" data-pcpane="pc1" id="panePc1"></div>
+            <div class="pc-pane" data-pcpane="pc2" id="panePc2"></div>
+            <div class="pc-pane" data-pcpane="pc3" id="panePc3"></div>
+            <div class="pc-pane" data-pcpane="pc4" id="panePc4"></div>
+          </section>
+          <section class="tab-pane" data-pane="ptp" id="panePtp"></section>
+          <section class="tab-pane" data-pane="switch" id="paneSwitch"></section>
+          <section class="tab-pane" data-pane="module" id="paneModule"></section>
+        </div>
+      </aside>
+    </main>
+
+    <div class="print-report" id="printReport"></div>
+
+    <script type="module" src="js/main.js"></script>
+  </body>
+</html>
