@@ -21,6 +21,7 @@ const CAMS = {
   gedungC: { pos: [-2.75, 1.45, 1.55], target: [-2.35, 0.8, -0.05] },
   switch: { pos: [0.25, 1.15, 0.85], target: [0.1, 0.77, 0.02] },
   fiber: { pos: [0.15, 1.32, 0.7], target: [-1.3, 1.02, -1.9] },
+  poster: { pos: [0, 1.6, 0.1], target: [0, 1.72, -1.6] },
 };
 
 export function createScene(container, store, { onPortClick, onDeviceClick, onCameraChange }) {
@@ -286,7 +287,7 @@ export function createScene(container, store, { onPortClick, onDeviceClick, onCa
     ctx.fillRect(0, 0, W, H);
     ctx.fillStyle = '#fff';
     ctx.font = FONT(800, 92);
-    ctx.fillText('NetLab 3D', 70, 150);
+    ctx.fillText('biNetLab', 70, 150);
     ctx.font = FONT(500, 40);
     ctx.fillStyle = '#cfeef0';
     ctx.fillText('Laboratorium Jaringan Komputer', 74, 215);
