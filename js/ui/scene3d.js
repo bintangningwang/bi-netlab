@@ -5,7 +5,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { portUp, pcView, reach, routerView } from '../core/netsim.js';
-import { splitPort } from '../core/config.js';
+import { splitPort, FTTH } from '../core/config.js';
 import { ptpStatus, PTP } from '../core/ptp.js';
 import { createCableRouter } from './cableRouter.js';
 
@@ -20,9 +20,10 @@ const CAMS = {
   ptp: { pos: [0.75, 2.5, 4.4], target: [0.75, 0.95, -0.2] },
   gedungC: { pos: [-2.75, 1.45, 1.55], target: [-2.35, 0.8, -0.05] },
   switch: { pos: [0.25, 1.15, 0.85], target: [0.1, 0.77, 0.02] },
+  fiber: { pos: [0.15, 1.32, 0.7], target: [-1.3, 1.02, -1.9] },
 };
 
-export function createScene(container, store, { onPortClick, onDeviceClick }) {
+export function createScene(container, store, { onPortClick, onDeviceClick, onCameraChange }) {
   let renderer;
   try {
     renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
@@ -50,8 +51,11 @@ export function createScene(container, store, { onPortClick, onDeviceClick }) {
   controls.target.set(...CAMS.iso.target);
   controls.enableDamping = true;
   controls.dampingFactor = 0.12;
-  controls.minDistance = 0.25;
-  controls.maxDistance = 4.5;
+  controls.minDistance = 0.12;
+  controls.maxDistance = 5.5;
+  controls.zoomToCursor = true; // scroll memperbesar ke arah kursor
+  controls.zoomSpeed = 1.1;
+  controls.screenSpacePanning = true;
   controls.maxPolarAngle = Math.PI * 0.49;
 
   // ---- Cahaya: environment ruangan (pantulan halus) + matahari untuk bayangan ----
@@ -140,9 +144,85 @@ export function createScene(container, store, { onPortClick, onDeviceClick }) {
   floor.rotation.x = -Math.PI / 2;
   floor.receiveShadow = true;
   scene.add(floor);
-  const wall = new THREE.Mesh(new THREE.PlaneGeometry(12, 4), M.wall);
-  wall.position.set(0, 2, -1.6);
-  scene.add(wall);
+  // Dinding belakang dengan lubang jendela (kabel fiber ISP masuk dari luar rumah)
+  const WALL_Z = -1.6;
+  const WIN = { x0: -2.15, x1: -1.3, y0: 1.0, y1: 1.85 };
+  M.wall.side = THREE.DoubleSide;
+  for (const [x0, x1, y0, y1] of [
+    [-6, WIN.x0, 0, 4],
+    [WIN.x1, 6, 0, 4],
+    [WIN.x0, WIN.x1, 0, WIN.y0],
+    [WIN.x0, WIN.x1, WIN.y1, 4],
+  ]) {
+    const w = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, y1 - y0), M.wall);
+    w.position.set((x0 + x1) / 2, (y0 + y1) / 2, WALL_Z);
+    w.receiveShadow = true;
+    scene.add(w);
+  }
+  {
+    // Kusen, kaca, dan ambang jendela
+    const frameM = mat(0xf7f8f9, { roughness: 0.4 });
+    const t = 0.035;
+    const d = 0.12;
+    const ww = WIN.x1 - WIN.x0;
+    const wh = WIN.y1 - WIN.y0;
+    const cx = (WIN.x0 + WIN.x1) / 2;
+    const cy = (WIN.y0 + WIN.y1) / 2;
+    for (const [w, h, x, y] of [
+      [ww + t * 2, t, cx, WIN.y0 - t / 2],
+      [ww + t * 2, t, cx, WIN.y1 + t / 2],
+      [t, wh, WIN.x0 - t / 2, cy],
+      [t, wh, WIN.x1 + t / 2, cy],
+    ]) {
+      const f = box(w, h, d, frameM);
+      f.position.set(x, y, WALL_Z);
+      scene.add(f);
+    }
+    const sill = box(ww + 0.14, 0.025, 0.1, frameM);
+    sill.position.set(cx, WIN.y0 - t, WALL_Z + 0.06);
+    scene.add(sill);
+    const glass = new THREE.Mesh(
+      new THREE.PlaneGeometry(ww, wh),
+      new THREE.MeshStandardMaterial({ color: 0xcfeaf5, transparent: true, opacity: 0.16, roughness: 0.05, metalness: 0.1, depthWrite: false })
+    );
+    glass.position.set(cx, cy, WALL_Z - 0.01);
+    scene.add(glass);
+  }
+
+  // ---- Luar rumah: langit, rumput, tiang & ODP Telkon ----
+  {
+    const sky = new THREE.Mesh(
+      new THREE.PlaneGeometry(16, 7),
+      new THREE.MeshBasicMaterial({
+        map: canvasTex(1024, 448, (ctx, W, H) => {
+          const g = ctx.createLinearGradient(0, 0, 0, H);
+          g.addColorStop(0, '#7fbfe8');
+          g.addColorStop(0.75, '#d5ecf7');
+          g.addColorStop(1, '#e9f3ea');
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, W, H);
+          // siluet rumah tetangga
+          ctx.fillStyle = '#9fb3a6';
+          for (let x = -20; x < W; x += 92) {
+            const h = 40 + ((x * 37) % 50);
+            ctx.fillRect(x, H * 0.86 - h, 74, h + 80);
+            ctx.beginPath();
+            ctx.moveTo(x - 8, H * 0.86 - h);
+            ctx.lineTo(x + 37, H * 0.86 - h - 26);
+            ctx.lineTo(x + 82, H * 0.86 - h);
+            ctx.fill();
+          }
+        }),
+      })
+    );
+    sky.position.set(0, 3.2, -6.5);
+    scene.add(sky);
+    const grass = new THREE.Mesh(new THREE.PlaneGeometry(16, 5), mat(0x86a86a, { roughness: 1 }));
+    grass.rotation.x = -Math.PI / 2;
+    grass.position.set(0, 0.004, WALL_Z - 2.5);
+    grass.receiveShadow = true;
+    scene.add(grass);
+  }
 
   const tableTop = box(2.4, 0.04, 1.25, M.wood);
   tableTop.position.set(0, TOP - 0.02, 0);
@@ -308,22 +388,75 @@ export function createScene(container, store, { onPortClick, onDeviceClick }) {
   }
   const tagDevice = (g) => g.traverse((o) => o.isMesh && !o.userData.port && (o.userData.device = g.userData.device));
 
-  // Internet (awan)
+  // Internet ISP Telkon: ODP di tiang luar rumah → drop cable → roset FO di dinding → patch cord → ONT
+  const FIBER = {
+    odp: new THREE.Vector3(-2.2, 1.58, -2.07), // keluaran adaptor di bawah ODP
+    hole: new THREE.Vector3(-1.14, 1.62, -1.6), // lubang dinding (grommet)
+    roset: new THREE.Vector3(-1.14, 0.42, -1.585),
+  };
   {
-    const g = new THREE.Group();
-    g.position.set(-0.95, 1.12, -0.62);
-    const cm = new THREE.MeshStandardMaterial({ color: 0x8fd3e8, transparent: true, opacity: 0.85, roughness: 0.3 });
-    for (const [x, y, z, r] of [[0, 0, 0, 0.11], [0.12, -0.02, 0, 0.08], [-0.12, -0.03, 0.01, 0.08], [0.05, 0.07, 0, 0.08], [-0.06, 0.05, 0.02, 0.07]]) {
-      const s = new THREE.Mesh(new THREE.SphereGeometry(r, 24, 16), cm);
-      s.position.set(x, y, z);
-      g.add(s);
+    const concrete = mat(0x9c9a94, { roughness: 0.95 });
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 4.2, 16), concrete);
+    pole.position.set(-2.2, 2.1, -2.2);
+    pole.castShadow = true;
+    scene.add(pole);
+    const odp = new THREE.Group();
+    odp.position.set(-2.2, 1.78, -2.11);
+    const body = rbox(0.26, 0.34, 0.1, mat(0xdfe2e4, { roughness: 0.5 }), 0.015);
+    odp.add(body);
+    for (const y of [0.1, -0.1]) {
+      const strap = box(0.3, 0.02, 0.16, M.black);
+      strap.position.set(0, y, -0.05);
+      odp.add(strap);
     }
-    scene.add(g);
-    const lb = label('Internet · ISP Telkon', 'fiber → ONT');
-    lb.position.set(-0.95, 1.3, -0.62);
+    decal(odp, 0.22, 0.27, 512, (ctx, W, H) => {
+      ctx.fillStyle = '#c8161f';
+      ctx.fillRect(0, 0, W, 90);
+      ctx.fillStyle = '#fff';
+      ctx.font = FONT(800, 60);
+      ctx.textAlign = 'center';
+      ctx.fillText('TELKON', W / 2, 66);
+      ctx.fillStyle = '#2c333a';
+      ctx.font = FONT(800, 52);
+      ctx.fillText('ODP', W / 2, 190);
+      ctx.font = MONO(30);
+      ctx.fillText(FTTH.odp, W / 2, 250);
+      ctx.fillText(`port ${FTTH.odpPort}/8`, W / 2, 300);
+      ctx.fillStyle = '#7a828c';
+      ctx.font = FONT(600, 26);
+      ctx.fillText('JANGAN DIBUKA · Fiber optik', W / 2, 420);
+    }, { pos: [0, 0, 0.0505] });
+    scene.add(odp);
+
+    // Grommet lubang dinding (dua sisi)
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.014, 0.005, 8, 20), M.black);
+    ring.position.set(FIBER.hole.x, FIBER.hole.y, WALL_Z + 0.004);
+    scene.add(ring);
+
+    // Roset FO (terminal box) di dinding
+    const roset = new THREE.Group();
+    roset.position.copy(FIBER.roset);
+    const rb = rbox(0.1, 0.11, 0.03, M.white, 0.008);
+    roset.add(rb);
+    decal(roset, 0.09, 0.05, 256, (ctx, W, H) => {
+      ctx.fillStyle = '#2c333a';
+      ctx.font = FONT(800, 44);
+      ctx.textAlign = 'center';
+      ctx.fillText('ROSET FO', W / 2, 58);
+      ctx.fillStyle = '#c8161f';
+      ctx.font = FONT(700, 30);
+      ctx.fillText('Telkon', W / 2, 108);
+    }, { pos: [0, 0.018, 0.0152] });
+    const sc = box(0.012, 0.016, 0.012, mat(0x2f6fd6));
+    sc.position.set(0, -0.06, 0.004);
+    roset.add(sc);
+    scene.add(roset);
+
+    const lb = label('Internet · ISP Telkon', `${FTTH.odp} (luar rumah)`);
+    lb.position.set(-2.2, 2.08, -2.11);
     scene.add(lb);
     labels.internet = lb;
-    ports.set('internet:fiber', { pos: new THREE.Vector3(-0.95, 1.02, -0.62), normal: new THREE.Vector3(0, -1, 0) });
+    ports.set('internet:fiber', { pos: FIBER.odp.clone(), normal: new THREE.Vector3(0, -1, 0) });
   }
 
   // ONT HuaWay EchoLive HG8245
@@ -720,22 +853,49 @@ export function createScene(container, store, { onPortClick, onDeviceClick }) {
     return path;
   }
 
-  function fiberPath(a, b) {
+  /** Jalur fiber ISP: drop cable hitam (ODP → lubang dinding → roset), lalu patch cord kuning (roset → PON). */
+  function fiberPaths(a, b) {
     const pa = a.pos.clone();
     const pb = b.pos.clone();
+    const { hole, roset } = FIBER;
+    // Drop cable melengkung (sag) dari ODP ke sisi luar lubang dinding
+    const outside = new THREE.Vector3(hole.x, hole.y, WALL_Z - 0.04);
+    const sag = [];
+    for (let i = 0; i <= 12; i++) {
+      const t = i / 12;
+      const p = new THREE.Vector3().lerpVectors(pa, outside, t);
+      p.y -= Math.sin(Math.PI * t) * 0.14;
+      sag.push(p);
+    }
+    const drop = new THREE.CatmullRomCurve3(sag);
+    const inside = roundedPath(
+      [outside, new THREE.Vector3(hole.x, hole.y, WALL_Z + 0.015), new THREE.Vector3(roset.x, roset.y + 0.055, WALL_Z + 0.015)],
+      0.03
+    );
     const out = pb.clone().add(b.normal.clone().multiplyScalar(0.05));
-    // Turun lurus dari awan ke meja di belakang ONT, lalu masuk ke port PON dari depan
-    return roundedPath(
+    const y = SURF + 0.006;
+    const side = -1.07; // lewat sisi kiri ONT
+    const patch = roundedPath(
       [
-        pa,
-        new THREE.Vector3(pa.x, SURF + 0.006, pa.z),
-        new THREE.Vector3(pa.x, SURF + 0.006, out.z + 0.02),
-        new THREE.Vector3(out.x, SURF + 0.006, out.z + 0.02),
+        new THREE.Vector3(roset.x, roset.y - 0.066, roset.z + 0.004),
+        new THREE.Vector3(roset.x, roset.y - 0.12, roset.z + 0.02),
+        new THREE.Vector3(roset.x, 0.012, roset.z + 0.03),
+        new THREE.Vector3(roset.x, 0.012, -0.645),
+        new THREE.Vector3(roset.x, y, -0.645),
+        new THREE.Vector3(roset.x, y, -0.585),
+        new THREE.Vector3(side, y, -0.585),
+        new THREE.Vector3(side, y, out.z + 0.02),
+        new THREE.Vector3(out.x, y, out.z + 0.02),
         new THREE.Vector3(out.x, pb.y, out.z),
         pb,
       ],
       0.03
     );
+    return [
+      { curve: drop, color: 0x1f2326, r: 0.0034 },
+      { curve: inside, color: 0x1f2326, r: 0.0034 },
+      { curve: patch, color: 0xf5d142, r: 0.0028 },
+    ];
   }
 
   const cableMats = new Map();
@@ -759,12 +919,14 @@ export function createScene(container, store, { onPortClick, onDeviceClick }) {
       const a = ports.get(c.a);
       const b = ports.get(c.b);
       if (!a || !b) continue;
-      const curve = c.fiber ? fiberPath(a, b) : roundedPath(routes.get(c.id));
-      const segs = Math.min(600, Math.max(40, Math.round(curve.getLength() * 140)));
-      const geo = new THREE.TubeGeometry(curve, segs, c.fiber ? 0.0032 : 0.0042, 8, false);
-      const m = new THREE.Mesh(geo, cableMat(c.fiber ? 0xf5d142 : c.color));
-      m.castShadow = true;
-      cableGroup.add(m);
+      const parts = c.fiber ? fiberPaths(a, b) : [{ curve: roundedPath(routes.get(c.id)), color: c.color, r: 0.0042 }];
+      for (const part of parts) {
+        const segs = Math.min(600, Math.max(40, Math.round(part.curve.getLength() * 140)));
+        const geo = new THREE.TubeGeometry(part.curve, segs, part.r, 8, false);
+        const m = new THREE.Mesh(geo, cableMat(part.color));
+        m.castShadow = true;
+        cableGroup.add(m);
+      }
       // Konektor RJ45 bening di kedua ujung
       if (!c.fiber) {
         for (const p of [a, b]) {
@@ -874,15 +1036,43 @@ export function createScene(container, store, { onPortClick, onDeviceClick }) {
     return null;
   }
 
-  renderer.domElement.addEventListener('pointerdown', (e) => (downAt = [e.clientX, e.clientY]));
+  /** Titik permukaan pertama di bawah kursor (abaikan label & kaca). */
+  function surfacePoint(ev) {
+    const r = renderer.domElement.getBoundingClientRect();
+    ndc.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    for (const h of ray.intersectObjects(scene.children, true)) {
+      if (h.object.isSprite || h.object.material?.opacity < 0.3) continue;
+      return h;
+    }
+    return null;
+  }
+
+  let clickTimer = null;
+  renderer.domElement.addEventListener('pointerdown', (e) => {
+    downAt = [e.clientX, e.clientY];
+    tween = null; // pengguna mengambil alih kamera
+  });
   renderer.domElement.addEventListener('pointerup', (e) => {
-    if (!downAt) return;
+    if (!downAt || e.button !== 0) return (downAt = null);
     const moved = Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]);
     downAt = null;
     if (moved > 5) return;
     const hit = pick(e);
     if (hit?.port) onPortClick(hit.port);
-    else if (hit?.device) onDeviceClick?.(hit.device);
+    else if (hit?.device) {
+      // tunda sebentar: klik ganda dipakai untuk fokus kamera, bukan membuka panel
+      clearTimeout(clickTimer);
+      clickTimer = setTimeout(() => onDeviceClick?.(hit.device), 260);
+    }
+  });
+  renderer.domElement.addEventListener('dblclick', (e) => {
+    clearTimeout(clickTimer);
+    const hit = pick(e);
+    if (hit?.device && devices[hit.device]) return focusDevice(hit.device);
+    const h = surfacePoint(e);
+    if (h) focusPoint(h.point, Math.max(0.28, camera.position.distanceTo(controls.target) * 0.5));
+    else setCamera('iso');
   });
   renderer.domElement.addEventListener('pointermove', (e) => {
     if (e.buttons) return;
@@ -916,6 +1106,37 @@ export function createScene(container, store, { onPortClick, onDeviceClick }) {
       toTarget: new THREE.Vector3(...c.target),
     };
   }
+
+  function flyTo(toPos, toTarget) {
+    tween = { t0: performance.now(), fromPos: camera.position.clone(), fromTarget: controls.target.clone(), toPos, toTarget };
+    onCameraChange?.(null);
+  }
+  /** Arahkan kamera ke sebuah titik, tetap dari arah pandang sekarang. */
+  function focusPoint(point, dist) {
+    const dir = camera.position.clone().sub(controls.target).normalize();
+    flyTo(point.clone().add(dir.multiplyScalar(dist)), point.clone());
+  }
+  function focusDevice(dev) {
+    const bb = new THREE.Box3().setFromObject(devices[dev]);
+    const c = bb.getCenter(new THREE.Vector3());
+    const size = bb.getSize(new THREE.Vector3()).length();
+    focusPoint(c, Math.max(0.3, size * 1.6));
+  }
+  function zoomBy(f) {
+    const dir = camera.position.clone().sub(controls.target);
+    const d = THREE.MathUtils.clamp(dir.length() * f, controls.minDistance, controls.maxDistance);
+    flyTo(controls.target.clone().add(dir.setLength(d)), controls.target.clone());
+  }
+  // Jaga titik pusat tetap di sekitar ruangan supaya kamera tidak "hilang"
+  const BOUNDS = new THREE.Box3(new THREE.Vector3(-3.6, 0, -3.4), new THREE.Vector3(3.6, 2.6, 2.4));
+  controls.addEventListener('change', () => {
+    if (!BOUNDS.containsPoint(controls.target)) {
+      const before = controls.target.clone();
+      BOUNDS.clampPoint(controls.target, controls.target);
+      camera.position.add(controls.target.clone().sub(before));
+    }
+  });
+  controls.addEventListener('start', () => onCameraChange?.(null));
 
   // ---- Loop render on-demand ----
   let needsRender = true;
@@ -962,6 +1183,8 @@ export function createScene(container, store, { onPortClick, onDeviceClick }) {
 
   return {
     setCamera,
+    zoomBy,
+    focusDevice,
     setPending(p) {
       pending = p;
       updateStatus(store.get());

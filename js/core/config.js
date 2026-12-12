@@ -9,8 +9,21 @@ export class RosError extends Error {}
 // ---------------------------------------------------------------------------
 // Katalog perangkat
 // ---------------------------------------------------------------------------
+/**
+ * Titik sambung FTTH (demarkasi ISP Telkon di luar rumah).
+ * Disiapkan untuk dihubungkan ke simulasi jaringan FTTH: ODP di tiang → drop cable → roset FO → ONT.
+ */
+export const FTTH = {
+  isp: 'Telkon',
+  odp: 'ODP-TLK-FA/01',
+  odpPort: 3,
+  dropCableM: 85,
+  onuSn: 'HWTC8245A1B2',
+  rxPowerDbm: -19.6,
+};
+
 export const DEVICES = {
-  internet: { label: 'Internet (ISP Telkon)', kind: 'cloud', ports: ['fiber'] },
+  internet: { label: 'Internet (ISP Telkon · ODP luar rumah)', kind: 'cloud', ports: ['fiber'] },
   ont: {
     label: 'ONT HuaWay EchoLive HG8245',
     kind: 'ont',

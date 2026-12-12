@@ -45,6 +45,7 @@ document.getElementById('themeBtn').addEventListener('click', () => {
 // ---------------------------------------------------------------------------
 const tabs = document.getElementById('tabs');
 function openTab(name) {
+  setPanelCollapsed(false);
   if (/^pc\d$/.test(name)) {
     selectPc(name);
     name = 'pcs';
@@ -54,6 +55,24 @@ function openTab(name) {
   if (name === 'terminal') term.focus();
   if (name === 'terminal2') term2.focus();
 }
+// Panel bisa diciutkan ke samping supaya meja 3D lebih lega
+const layout = document.getElementById('layout');
+const panelToggle = document.getElementById('panelToggle');
+function setPanelCollapsed(on) {
+  if (layout.classList.contains('panel-collapsed') === on) return;
+  layout.classList.toggle('panel-collapsed', on);
+  panelToggle.setAttribute('aria-expanded', String(!on));
+  panelToggle.title = on ? 'Tampilkan panel' : 'Ciutkan panel ke samping';
+  panelToggle.setAttribute('aria-label', panelToggle.title);
+  try {
+    localStorage.setItem('netlab3d.panelCollapsed', on ? '1' : '0');
+  } catch {}
+}
+panelToggle.addEventListener('click', () => setPanelCollapsed(!layout.classList.contains('panel-collapsed')));
+try {
+  if (localStorage.getItem('netlab3d.panelCollapsed') === '1') setPanelCollapsed(true);
+} catch {}
+
 const pcTabs = document.getElementById('pcTabs');
 function selectPc(pc) {
   for (const b of pcTabs.querySelectorAll('button')) b.classList.toggle('active', b.dataset.pc === pc);
@@ -245,6 +264,9 @@ import('./ui/scene3d.js')
     scene = createScene(document.getElementById('stage'), store, {
       onPortClick: (p) => cabling.portClicked(p),
       onDeviceClick: (d) => DEVICE_TAB[d] && openTab(DEVICE_TAB[d]),
+      onCameraChange: () => {
+        for (const x of camButtons.children) x.classList.remove('active');
+      },
     });
     window.__netlab = { store, scene };
   })
@@ -261,6 +283,24 @@ camButtons.addEventListener('click', (e) => {
   if (!b || !scene) return;
   for (const x of camButtons.children) x.classList.toggle('active', x === b);
   scene.setCamera(b.dataset.cam);
+});
+const navHelp = document.getElementById('navHelp');
+document.getElementById('zoomCtl').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-zoom]');
+  if (!b) return;
+  const z = b.dataset.zoom;
+  if (z === 'help') {
+    navHelp.hidden = !navHelp.hidden;
+    b.setAttribute('aria-expanded', String(!navHelp.hidden));
+    return;
+  }
+  if (!scene) return;
+  if (z === 'in') scene.zoomBy(0.7);
+  if (z === 'out') scene.zoomBy(1.4);
+  if (z === 'home') {
+    scene.setCamera('iso');
+    for (const x of camButtons.children) x.classList.toggle('active', x.dataset.cam === 'iso');
+  }
 });
 const labelBtn = document.getElementById('labelBtn');
 labelBtn.addEventListener('click', () => {

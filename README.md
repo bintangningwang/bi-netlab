@@ -12,7 +12,10 @@ Tanpa server, tanpa proses build. Cukup file HTML, CSS, dan JavaScript, jadi bis
   - Klik satu port lalu klik port lain untuk memasang kabel. Bisa juga lewat daftar di bawah meja.
   - Jalur kabel dihitung otomatis dan rapi: keluar lurus dari port, merambat tegak lurus di permukaan meja menghindari perangkat (pathfinding A* di grid 1 cm dengan penalti belok), kabel berikutnya mengambil jalur sejajar, dan kabel antar-meja turun ke lantai lalu naik ke meja tujuan. Ujung kabel diberi konektor RJ45.
   - LED port menyala saat link aktif. Layar laptop menampilkan IP dan status Internet secara langsung.
-  - Kamera preset: isometrik, topologi atas, close-up hAPi mini, ONT, dan PC1.
+  - Kamera interaktif: scroll untuk zoom ke arah kursor, seret kiri untuk memutar, seret kanan (atau Shift+seret) untuk menggeser, klik ganda untuk fokus ke perangkat/titik, plus tombol +/−/rumah di pojok kanan bawah. Di HP: cubit untuk zoom, dua jari untuk geser.
+  - Kamera preset: isometrik, topologi atas, close-up hAPi mini, ONT, PC1, PtP LHG, Gedung C, Switch, dan Fiber ISP.
+  - **Jalur FTTH ISP Telkon dari luar rumah**: ODP di tiang luar (terlihat lewat jendela) → drop cable hitam masuk lewat lubang dinding → Roset FO → patch cord kuning → port PON ONT. Data titik sambungnya (`FTTH` di `js/core/config.js`: nama ODP, port, SN ONU, daya Rx) disiapkan untuk dihubungkan ke simulasi jaringan FTTH.
+- **Panel kanan bisa diciutkan** ke samping (tombol » di baris tab) supaya meja 3D lebih lega. Klik tab atau perangkat di meja untuk membukanya lagi. Pilihan ini diingat browser.
 - **CLI RouterOZ v6**: navigasi menu (`/ip address`, `..`, `/`), `add/print/set/remove/enable/disable`, `ping`, `export`, Tab completion, riwayat ↑/↓, serta pesan error seperti RouterOZ asli.
   - Menu yang didukung: `/interface`, `/ip address`, `/ip dhcp-client`, `/ip pool`, `/ip dhcp-server` (+ `network`, `lease`), `/ip hotspot` (+ `profile`, `user`, `user profile`, `active`), `/ip dns`, `/ip route`, `/interface vlan`, `/ip firewall filter|nat|address-list`, `/ip service`, `/queue simple`, `/user`, `/password`, `/file`, `/import`, `/export file=`, `/system identity|resource|clock|backup|reboot|reset-configuration`.
 - **WinBocks**: daftar Neighbors (MNDP) hanya muncul dari interface yang benar-benar tersambung ke laptop. Login lewat MAC bisa dipakai walau router belum punya IP.

@@ -296,7 +296,7 @@ kbd,
   font-size: 12.5px;
   pointer-events: none;
   white-space: nowrap;
-  max-width: 92%;
+  max-width: calc(100% - 120px);
   overflow: hidden;
   text-overflow: ellipsis;
   transition: background 0.2s;
@@ -1107,6 +1107,140 @@ table.grid .empty {
   }
 }
 
+/* ---------- Panel bisa diciutkan ke samping ---------- */
+.tabs .panel-toggle {
+  order: 99;
+  margin-left: auto;
+  align-self: center;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--muted);
+  width: 30px;
+  height: 28px;
+  padding: 0;
+  border-radius: 7px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 4px;
+}
+.tabs .panel-toggle:hover {
+  color: var(--accent-2);
+  border-color: var(--accent);
+}
+.tabs .panel-toggle svg {
+  transition: transform 0.2s;
+}
+.layout.panel-collapsed .splitter {
+  display: none;
+}
+.layout.panel-collapsed .panel {
+  width: 48px;
+  min-width: 48px;
+}
+.layout.panel-collapsed .tab-body {
+  display: none;
+}
+.layout.panel-collapsed .tabs {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 4px;
+  padding: 8px 6px;
+  border-bottom: 0;
+  height: 100%;
+  overflow-y: auto;
+}
+.layout.panel-collapsed .tabs .panel-toggle {
+  order: -1;
+  margin: 0 0 6px;
+  align-self: center;
+}
+.layout.panel-collapsed .tabs .panel-toggle svg {
+  transform: rotate(180deg);
+}
+.layout.panel-collapsed .tabs button[data-tab] {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  border: 1px solid transparent;
+  border-radius: 8px;
+  margin: 0;
+  padding: 10px 6px;
+  white-space: nowrap;
+}
+.layout.panel-collapsed .tabs button[data-tab]:hover {
+  background: var(--accent-soft);
+  color: var(--accent-2);
+}
+.layout.panel-collapsed .tabs button[data-tab].active {
+  border-color: var(--line);
+}
+
+/* ---------- Kontrol kamera 3D ---------- */
+.zoom-ctl {
+  position: absolute;
+  right: 10px;
+  bottom: calc(var(--patch-h, 120px) + 10px);
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.zoom-ctl button {
+  width: 34px;
+  height: 32px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  color: var(--text);
+  font-size: 18px;
+  font-weight: 600;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+.zoom-ctl button:last-child {
+  border-bottom: 0;
+  font-size: 14px;
+}
+.zoom-ctl button:hover,
+.zoom-ctl button[aria-expanded='true'] {
+  background: var(--accent-soft);
+  color: var(--accent-2);
+}
+.nav-help {
+  position: absolute;
+  right: 54px;
+  bottom: calc(var(--patch-h, 120px) + 10px);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+  padding: 10px 14px;
+  font-size: 12.5px;
+  max-width: 280px;
+}
+.nav-help[hidden] {
+  display: none;
+}
+.nav-help ul {
+  margin: 6px 0 0;
+  padding-left: 16px;
+}
+.nav-help li {
+  margin: 3px 0;
+}
+.nav-help kbd {
+  font-family: var(--mono);
+  font-size: 11px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 0 4px;
+}
+
 /* ---------- Responsif ---------- */
 @media (max-width: 960px) {
   body {
@@ -1135,6 +1269,30 @@ table.grid .empty {
   }
   .gui-nav {
     width: 130px;
+  }
+  .layout.panel-collapsed .panel {
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+  }
+  .layout.panel-collapsed .tabs {
+    flex-direction: row;
+    flex-wrap: wrap;
+    height: auto;
+  }
+  .layout.panel-collapsed .tabs button[data-tab] {
+    writing-mode: horizontal-tb;
+    transform: none;
+  }
+  .layout.panel-collapsed .tabs .panel-toggle {
+    order: 99;
+    margin-left: auto;
+  }
+  .layout.panel-collapsed .tabs .panel-toggle svg {
+    transform: rotate(-90deg);
+  }
+  .tabs .panel-toggle svg {
+    transform: rotate(90deg);
   }
 }
 @media (max-width: 560px) {

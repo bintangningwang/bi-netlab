@@ -71,8 +71,26 @@
             <button data-cam="ptp">PtP LHG</button>
             <button data-cam="gedungC">Gedung C</button>
             <button data-cam="switch">Switch</button>
+            <button data-cam="fiber">Fiber ISP</button>
           </div>
           <button class="btn small" id="labelBtn" aria-pressed="true">Label</button>
+        </div>
+        <div class="zoom-ctl" id="zoomCtl" aria-label="Kontrol kamera">
+          <button data-zoom="in" title="Perbesar (atau scroll ke atas di titik yang dituju)" aria-label="Perbesar">+</button>
+          <button data-zoom="out" title="Perkecil" aria-label="Perkecil">&minus;</button>
+          <button data-zoom="home" title="Kembali ke tampilan isometrik" aria-label="Tampilan awal"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg></button>
+          <button data-zoom="help" title="Cara mengatur kamera" aria-label="Bantuan kamera" aria-expanded="false">?</button>
+        </div>
+        <div class="nav-help" id="navHelp" hidden>
+          <b>Mengatur kamera</b>
+          <ul>
+            <li><kbd>Scroll</kbd> zoom ke arah kursor</li>
+            <li><kbd>Seret kiri</kbd> putar meja</li>
+            <li><kbd>Seret kanan</kbd> / <kbd>Shift</kbd>+seret geser</li>
+            <li><kbd>Klik ganda</kbd> fokus ke perangkat / titik</li>
+            <li><kbd>Klik</kbd> perangkat buka panelnya</li>
+            <li>HP: cubit untuk zoom, dua jari untuk geser</li>
+          </ul>
         </div>
         <div class="stage-hint" id="stageHint">Klik sebuah port, lalu klik port lain untuk memasang kabel.</div>
         <div class="patchbar" id="patchbar"></div>
@@ -83,6 +101,7 @@
 
       <aside class="panel" aria-label="Panel konfigurasi">
         <nav class="tabs" id="tabs" role="tablist">
+          <button class="panel-toggle" id="panelToggle" title="Ciutkan panel ke samping" aria-label="Ciutkan panel" aria-expanded="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M13 6l6 6-6 6"/><path d="M5 6l6 6-6 6"/></svg></button>
           <button role="tab" data-tab="terminal" class="active">Terminal</button>
           <button role="tab" data-tab="terminal2">Terminal R2</button>
           <button role="tab" data-tab="winbox">WinBocks</button>
